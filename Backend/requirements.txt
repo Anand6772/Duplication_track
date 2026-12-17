@@ -1,0 +1,14 @@
+
+fastapi
+uvicorn[standard]
+spacy
+rapidfuzz
+pydantic
+python-dotenv
+sentence-transformers
+transformers
+torch
+sentencepiece
+numpy
+openpyxl
+python-multipart

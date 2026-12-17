@@ -1,0 +1,26 @@
+# Python virtual environments
+venv/
+env/
+env2/
+.venv/
+**/venv/
+**/env/
+**/env2/
+**/.venv/
+
+# Python packages and cache
+__pycache__/
+*.pyc
+site-packages/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Node dependencies
+node_modules/
+
+# Build files
+dist/
+build/
