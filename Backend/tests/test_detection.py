@@ -24,6 +24,17 @@ CASES = [
     ("Acme - não apagar", "NEGATIVE"),
     ("Do not delete", "NEGATIVE"),
     ("Meridian Stone Foundation", "NEGATIVE"),
+    # Negation must work wherever it sits in the name.
+    ("ikke slettes Summit Delta Properties", "NEGATIVE"),
+    ("Summit Delta Properties - ikke slettes", "NEGATIVE"),
+    ("IKKE SLETTES Pioneer Tower Partners Group Ltd", "NEGATIVE"),
+    ("no borrar Summit Delta Properties", "NEGATIVE"),
+    ("Summit Delta Properties NO BORRAR", "NEGATIVE"),
+    ("nao excluir Summit Delta Properties", "NEGATIVE"),
+    ("NAO EXCLUIR Summit Delta Properties", "NEGATIVE"),
+    ("não excluir Summit Delta Properties", "NEGATIVE"),
+    ("NE PAS SUPPRIMER Summit Delta Properties", "NEGATIVE"),
+    ("Summit ne pas supprimer Delta Properties", "NEGATIVE"),
 ]
 
 

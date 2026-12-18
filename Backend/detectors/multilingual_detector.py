@@ -20,9 +20,13 @@ def detect_with_multilingual_batch(token_lists: list, keywords: list) -> list:
     if not eligible:
         return results
 
+    # Span length = longest keyword, so negators ("no", "ikke") are never
+    # embedded together with the keyword; negation is the NLI step's job.
+    max_words = max(len(k.split()) for k in eligible)
+
     spans, owners = [], []
     for index, tokens in enumerate(token_lists):
-        for span in ngrams(tokens):
+        for span in ngrams(tokens, max_words):
             spans.append(span)
             owners.append(index)
 
