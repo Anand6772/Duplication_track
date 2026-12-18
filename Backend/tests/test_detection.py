@@ -8,33 +8,37 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from openpyxl import Workbook, load_workbook
 
-from services import excel_service
-from services.detection_service import detect_batch
-from services.excel_service import WorkbookValidationError, process_excel_file
+import excel_service
+from detection import detect_batch
+from excel_service import WorkbookValidationError, process_excel_file
 
 CASES = [
-    ("Pioneer Tower Partners - (SUPPRIMER)", "POSITIVE"),
-    ("EXCLUIR Alpine Voyager Systems", "POSITIVE"),
-    ("Prairie Voyager Group - SLETTES", "POSITIVE"),
-    ("Löschen Prairie Lantern Logistics", "POSITIVE"),
-    ("Delete old records", "POSITIVE"),
-    ("Summit Delta Properties - Ikke SLETTES", "NEGATIVE"),
-    ("NE PAS SUPPRIMER Willow Compass Foods", "NEGATIVE"),
-    ("NICHT Löschen Ivory Garden Services", "NEGATIVE"),
-    ("Acme - não apagar", "NEGATIVE"),
-    ("Do not delete", "NEGATIVE"),
-    ("Meridian Stone Foundation", "NEGATIVE"),
+    ("Pioneer Tower Partners - (SUPPRIMER)", True),
+    ("EXCLUIR Alpine Voyager Systems", True),
+    ("Prairie Voyager Group - SLETTES", True),
+    ("Löschen Prairie Lantern Logistics", True),
+    ("Delete old records", True),
+    ("Summit Delta Properties - Ikke SLETTES", False),
+    ("NE PAS SUPPRIMER Willow Compass Foods", False),
+    ("NICHT Löschen Ivory Garden Services", False),
+    ("Acme - não apagar", False),
+    ("Do not delete", False),
+    ("Meridian Stone Foundation", False),
+    # Indic scripts: combining marks must stay inside the word.
+    ("Summit Delta Properties - తొలగించు", True),
+    ("Summit Delta Properties - हटाएं", True),
+    ("Summit Delta Properties - ഇല്ലാതാക്കുക", True),
     # Negation must work wherever it sits in the name.
-    ("ikke slettes Summit Delta Properties", "NEGATIVE"),
-    ("Summit Delta Properties - ikke slettes", "NEGATIVE"),
-    ("IKKE SLETTES Pioneer Tower Partners Group Ltd", "NEGATIVE"),
-    ("no borrar Summit Delta Properties", "NEGATIVE"),
-    ("Summit Delta Properties NO BORRAR", "NEGATIVE"),
-    ("nao excluir Summit Delta Properties", "NEGATIVE"),
-    ("NAO EXCLUIR Summit Delta Properties", "NEGATIVE"),
-    ("não excluir Summit Delta Properties", "NEGATIVE"),
-    ("NE PAS SUPPRIMER Summit Delta Properties", "NEGATIVE"),
-    ("Summit ne pas supprimer Delta Properties", "NEGATIVE"),
+    ("ikke slettes Summit Delta Properties", False),
+    ("Summit Delta Properties - ikke slettes", False),
+    ("IKKE SLETTES Pioneer Tower Partners Group Ltd", False),
+    ("no borrar Summit Delta Properties", False),
+    ("Summit Delta Properties NO BORRAR", False),
+    ("nao excluir Summit Delta Properties", False),
+    ("NAO EXCLUIR Summit Delta Properties", False),
+    ("não excluir Summit Delta Properties", False),
+    ("NE PAS SUPPRIMER Summit Delta Properties", False),
+    ("Summit ne pas supprimer Delta Properties", False),
 ]
 
 
@@ -44,7 +48,7 @@ class TestDetection(unittest.TestCase):
         results = detect_batch([text for text, _ in CASES])
         for (text, expected), result in zip(CASES, results):
             with self.subTest(text=text):
-                self.assertEqual(result["classification"], expected)
+                self.assertEqual(result, expected)
 
 
 def build_workbook(rows, header=("Review Notes", " Engagement_Name ")):
@@ -119,11 +123,7 @@ class TestExcel(unittest.TestCase):
 
         def spy(names):
             seen.extend(names)
-            return [
-                {"classification": "NEGATIVE", "keyword": None,
-                 "matched_text": None, "method": None, "score": 0.0}
-                for _ in names
-            ]
+            return [False] * len(names)
 
         with mock.patch.object(excel_service, "detect_batch", spy):
             process_excel_file(build_workbook(self.ROWS))

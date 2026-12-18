@@ -1,8 +1,6 @@
 
 fastapi
 uvicorn[standard]
-spacy
-rapidfuzz
 pydantic
 python-dotenv
 sentence-transformers

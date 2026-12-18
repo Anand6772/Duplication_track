@@ -7,9 +7,7 @@ interface PreviewRow {
   sheet: string;
   row: number;
   engagement_name: string;
-  classification: "POSITIVE" | "NEGATIVE";
-  keyword: string | null;
-  matched_text: string | null;
+  classification: "Delete" | "Do Not Delete";
 }
 
 interface DownloadFile {
@@ -106,7 +104,7 @@ export default function Home() {
           const bytes = Uint8Array.from(atob(f.file_base64), (ch) =>
             ch.charCodeAt(0)
           );
-          const blob = new Blob([bytes], { type: data.mime_type });
+          const blob = new Blob([bytes]);
           return {
             label: f.label,
             filename: f.filename,
@@ -141,9 +139,7 @@ export default function Home() {
   // No box ticked (or both ticked) shows every row.
   const visibleRows = preview.filter((row) => {
     if (showDelete === showKeep) return true;
-    return showDelete
-      ? row.classification === "POSITIVE"
-      : row.classification === "NEGATIVE";
+    return (row.classification === "Delete") === showDelete;
   });
 
   return (
@@ -295,16 +291,12 @@ export default function Home() {
                     <tr
                       key={`${row.sheet}-${row.row}`}
                       className={
-                        row.classification === "POSITIVE" ? "row-positive" : ""
+                        row.classification === "Delete" ? "row-positive" : ""
                       }
                     >
                       <td>{row.row}</td>
                       <td>{row.engagement_name}</td>
-                      <td>
-                        {row.classification === "POSITIVE"
-                          ? "Delete"
-                          : "Do Not Delete"}
-                      </td>
+                      <td>{row.classification}</td>
                     </tr>
                   ))}
                 </tbody>
