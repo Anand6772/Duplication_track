@@ -160,10 +160,7 @@ export default function Home() {
 
           <h1>Duplication Track</h1>
 
-          <p>
-            Upload an Excel file. Only the engagement_name column is
-            analyzed; Delete rows are highlighted.
-          </p>
+          
 
         </div>
 
@@ -224,11 +221,7 @@ export default function Home() {
 
         )}
 
-        <div className="footer">
-
-          Multilingual detection on the engagement_name column only.
-
-        </div>
+       
 
       </section>
 

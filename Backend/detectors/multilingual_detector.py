@@ -1,6 +1,4 @@
 ﻿"""Cross-lingual candidate identification with BGE-M3 embeddings."""
-import numpy as np
-
 from config import SEMANTIC_MIN_KEYWORD_LENGTH, SEMANTIC_THRESHOLD
 from detectors.spacy_detector import ngrams
 from services.embedding_service import get_embedding_service

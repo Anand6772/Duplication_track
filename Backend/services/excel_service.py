@@ -5,7 +5,6 @@ from openpyxl import load_workbook
 from copy import copy
 
 from openpyxl.cell.cell import MergedCell
-from openpyxl.utils import get_column_letter
 from openpyxl.styles import PatternFill
 
 from config import DETECTION_COLUMN
