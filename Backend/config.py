@@ -45,10 +45,6 @@ INTENT_KEYWORDS = {
 # entailed with at least this probability; otherwise it is a positive instruction.
 INTENT_NEGATION_THRESHOLD = float(os.getenv("INTENT_NEGATION_THRESHOLD", "0.40"))
 
-# Words taken on each side of the candidate for the focused NLI premises
-# (left view and right view are scored separately).
-INTENT_CONTEXT_WORDS = int(os.getenv("INTENT_CONTEXT_WORDS", "3"))
-
 NEGATION_MODEL = os.getenv(
     "NEGATION_MODEL", "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli"
 )

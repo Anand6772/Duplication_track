@@ -46,11 +46,24 @@ async def process_excel(file: UploadFile = File(...)):
 
     rows = result["rows"]
 
+    stem = Path(file.filename).stem
+
     return {
         "summary": result["summary"],
         "preview": rows[:PREVIEW_ROW_LIMIT],
         "preview_truncated": len(rows) > PREVIEW_ROW_LIMIT,
-        "filename": f"{Path(file.filename).stem}_processed.xlsx",
         "mime_type": XLSX_MIME,
-        "file_base64": base64.b64encode(result["file_content"]).decode(),
+        "files": [
+            {
+                "label": label,
+                "filename": f"{stem}_{suffix}.xlsx",
+                "file_base64": base64.b64encode(
+                    result["exports"][key]
+                ).decode(),
+            }
+            for key, label, suffix in (
+                ("delete", "Delete", "Delete"),
+                ("do_not_delete", "Do Not Delete", "DoNotDelete"),
+            )
+        ],
     }

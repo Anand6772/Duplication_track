@@ -12,22 +12,28 @@ interface PreviewRow {
   matched_text: string | null;
 }
 
+interface DownloadFile {
+  label: string;
+  filename: string;
+  url: string;
+}
+
 interface Summary {
   total_rows: number;
-  positive_delete: number;
-  negative_delete: number;
+  delete: number;
+  do_not_delete: number;
 }
 export default function Home() {
 
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
-  const [downloadFilename, setDownloadFilename] = useState<string>("");
+  const [downloads, setDownloads] = useState<DownloadFile[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [preview, setPreview] = useState<PreviewRow[]>([]);
   const [truncated, setTruncated] = useState(false);
-  const [positiveOnly, setPositiveOnly] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
+  const [showKeep, setShowKeep] = useState(false);
 
   const API_URL =
     process.env.NEXT_PUBLIC_API_URL ||
@@ -35,18 +41,12 @@ export default function Home() {
 
   useEffect(() => {
     return () => {
-      if (downloadUrl) {
-        window.URL.revokeObjectURL(downloadUrl);
-      }
+      downloads.forEach((file) => window.URL.revokeObjectURL(file.url));
     };
-  }, [downloadUrl]);
+  }, [downloads]);
 
   const clearPreviousResult = () => {
-    if (downloadUrl) {
-      window.URL.revokeObjectURL(downloadUrl);
-    }
-    setDownloadUrl(null);
-    setDownloadFilename("");
+    setDownloads([]);
     setSummary(null);
     setPreview([]);
     setTruncated(false);
@@ -101,16 +101,25 @@ export default function Home() {
 
       const data = await response.json();
 
-      const bytes = Uint8Array.from(atob(data.file_base64), (ch) =>
-        ch.charCodeAt(0)
+      const files: DownloadFile[] = data.files.map(
+        (f: { label: string; filename: string; file_base64: string }) => {
+          const bytes = Uint8Array.from(atob(f.file_base64), (ch) =>
+            ch.charCodeAt(0)
+          );
+          const blob = new Blob([bytes], { type: data.mime_type });
+          return {
+            label: f.label,
+            filename: f.filename,
+            url: window.URL.createObjectURL(blob),
+          };
+        }
       );
-      const blob = new Blob([bytes], { type: data.mime_type });
 
       setSummary(data.summary);
       setPreview(data.preview);
       setTruncated(data.preview_truncated);
-      setDownloadUrl(window.URL.createObjectURL(blob));
-      setDownloadFilename(data.filename);
+      setDownloads(files);
+
       setMessage("Excel processed and ready to download.");
 
     } catch (error) {
@@ -129,15 +138,19 @@ export default function Home() {
 
   };
 
-  const visibleRows = positiveOnly
-    ? preview.filter((row) => row.classification === "POSITIVE")
-    : preview;
+  // No box ticked (or both ticked) shows every row.
+  const visibleRows = preview.filter((row) => {
+    if (showDelete === showKeep) return true;
+    return showDelete
+      ? row.classification === "POSITIVE"
+      : row.classification === "NEGATIVE";
+  });
 
   return (
 
-    <main className="main-container">
+    <main className="layout">
 
-      <div className="upload-card">
+      <section className="upload-card">
 
         <div className="header">
 
@@ -149,7 +162,7 @@ export default function Home() {
 
           <p>
             Upload an Excel file. Only the engagement_name column is
-            analyzed; positive Delete rows are highlighted.
+            analyzed; Delete rows are highlighted.
           </p>
 
         </div>
@@ -199,9 +212,7 @@ export default function Home() {
           disabled={!file || loading}
         >
 
-          {loading
-            ? "Processing Excel..."
-            : "Detect &amp; Highlight"}
+          {loading ? "Processing Excel..." : "Detect & Highlight"}
 
         </button>
 
@@ -213,41 +224,71 @@ export default function Home() {
 
         )}
 
-        {summary && (
+        <div className="footer">
 
-          <div className="results">
+          Multilingual detection on the engagement_name column only.
+
+        </div>
+
+      </section>
+
+      <section className="results-panel">
+
+        {!summary ? (
+
+          <div className="results-empty">
+            {loading
+              ? "Processing your file..."
+              : "Results will appear here after you upload and process a file."}
+          </div>
+
+        ) : (
+
+          <>
 
             <h3>Detection Summary</h3>
 
-            <div className="result-item">
-              <span>Total rows processed</span>
-              <strong>{summary.total_rows}</strong>
-            </div>
-
-            <div className="result-item">
-              <span>Positive Delete</span>
-              <strong>{summary.positive_delete}</strong>
-            </div>
-
-            <div className="result-item">
-              <span>Negative Delete</span>
-              <strong>{summary.negative_delete}</strong>
-            </div>
-
-            <div className="summary-section">
-              <div className="summary-label">
-                Results Preview{truncated ? ` (first ${preview.length} rows)` : ""}
+            <div className="stat-row">
+              <div className="stat">
+                <span>Total rows</span>
+                <strong>{summary.total_rows}</strong>
               </div>
+              <div className="stat stat-delete">
+                <span>Delete</span>
+                <strong>{summary.delete}</strong>
+              </div>
+              <div className="stat">
+                <span>Do Not Delete</span>
+                <strong>{summary.do_not_delete}</strong>
+              </div>
+            </div>
+
+            <div className="filter-row">
+              <span className="summary-label">
+                Results Preview
+                {truncated ? ` (first ${preview.length} rows)` : ""}
+              </span>
 
               <label>
                 <input
                   type="checkbox"
-                  checked={positiveOnly}
-                  onChange={(e) => setPositiveOnly(e.target.checked)}
+                  checked={showDelete}
+                  onChange={(e) => setShowDelete(e.target.checked)}
                 />{" "}
-                Show positive rows only
+                Delete
               </label>
 
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showKeep}
+                  onChange={(e) => setShowKeep(e.target.checked)}
+                />{" "}
+                Do Not Delete
+              </label>
+            </div>
+
+            <div className="table-scroll">
               <table className="preview-table">
                 <thead>
                   <tr>
@@ -266,37 +307,38 @@ export default function Home() {
                     >
                       <td>{row.row}</td>
                       <td>{row.engagement_name}</td>
-                      <td>{row.classification}</td>
+                      <td>
+                        {row.classification === "POSITIVE"
+                          ? "Delete"
+                          : "Do Not Delete"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
 
-            {downloadUrl && (
-              <a
-                href={downloadUrl}
-                download={downloadFilename}
-                className="download-button"
-              >
-                Download Processed Excel (.xlsx)
-              </a>
-            )}
+            <div className="download-row">
+              {downloads.map((file) => (
+                <a
+                  key={file.filename}
+                  href={file.url}
+                  download={file.filename}
+                  className="download-button"
+                >
+                  Download {file.label} Excel
+                </a>
+              ))}
+            </div>
 
-          </div>
+          </>
 
         )}
-        <div className="footer">
 
-          Multilingual detection on the engagement_name column only.
-
-        </div>
-
-      </div>
+      </section>
 
     </main>
 
   );
 
 }
-

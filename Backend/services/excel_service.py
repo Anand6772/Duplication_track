@@ -2,13 +2,17 @@
 from io import BytesIO
 
 from openpyxl import load_workbook
+from copy import copy
+
 from openpyxl.cell.cell import MergedCell
+from openpyxl.utils import get_column_letter
 from openpyxl.styles import PatternFill
 
 from config import DETECTION_COLUMN
-from services.detection_service import POSITIVE, detect_batch
+from services.detection_service import NEGATIVE, POSITIVE, detect_batch
 
 YELLOW_FILL = PatternFill(fill_type="solid", fgColor="FFFFFF00")
+NO_FILL = PatternFill(fill_type=None)
 
 
 class WorkbookValidationError(ValueError):
@@ -23,6 +27,54 @@ def _find_column(worksheet):
         ):
             return cell.column
     return None
+
+
+def _copy_rows(source, target, row_numbers):
+    """Copy the header plus the given rows (values and styles) to target."""
+    for new_row, old_row in enumerate([1, *row_numbers], start=1):
+        for cell in source[old_row]:
+            if isinstance(cell, MergedCell):
+                continue
+            new = target.cell(row=new_row, column=cell.column, value=cell.value)
+            if cell.has_style:
+                new._style = copy(cell._style)
+            # Highlighting belongs to the "All Rows" sheet only.
+            new.fill = NO_FILL
+        height = source.row_dimensions[old_row].height
+        if height:
+            target.row_dimensions[new_row].height = height
+
+    for letter, dimension in source.column_dimensions.items():
+        target.column_dimensions[letter].width = dimension.width
+
+    target.freeze_panes = source.freeze_panes
+
+
+def _sheet_title(prefix, label, multi):
+    title = f"{prefix} - {label}" if multi else label
+    return title[:31]
+
+
+def _build_export(base_bytes, classified, filtered_label, wanted):
+    """Workbook with, per data sheet, an "All Rows" sheet (highlighted) and
+    a filtered sheet holding only rows classified as ``wanted``."""
+    workbook = load_workbook(BytesIO(base_bytes))
+    multi = len(classified) > 1
+
+    for title, rows in classified.items():
+        sheet = workbook[title]
+        selected = [r for r, label in rows.items() if label == wanted]
+
+        filtered = workbook.create_sheet(
+            _sheet_title(title, filtered_label, multi),
+            index=workbook.index(sheet) + 1,
+        )
+        _copy_rows(sheet, filtered, selected)
+        sheet.title = _sheet_title(title, "All Rows", multi)
+
+    output = BytesIO()
+    workbook.save(output)
+    return output.getvalue()
 
 
 def process_excel_file(file_content: bytes):
@@ -71,11 +123,16 @@ def process_excel_file(file_content: bytes):
 
     # Phase 3 - highlight POSITIVE rows, build preview rows.
     rows, positive = [], 0
+    classified = {}  # sheet title -> {row number: classification}
 
     for worksheet, entries in sheets:
+        classified[worksheet.title] = {}
+
         for row_number, name in entries:
             result = detections[name]
             is_positive = result["classification"] == POSITIVE
+
+            classified[worksheet.title][row_number] = result["classification"]
 
             if is_positive:
                 positive += 1
@@ -94,8 +151,18 @@ def process_excel_file(file_content: bytes):
                 "score": result["score"],
             })
 
-    output = BytesIO()
-    workbook.save(output)
+    base = BytesIO()
+    workbook.save(base)
+    base_bytes = base.getvalue()
+
+    exports = {
+        "delete": _build_export(
+            base_bytes, classified, "Delete Only", POSITIVE
+        ),
+        "do_not_delete": _build_export(
+            base_bytes, classified, "Do Not Delete Only", NEGATIVE
+        ),
+    }
 
     total = len(rows)
     print(
@@ -104,11 +171,11 @@ def process_excel_file(file_content: bytes):
     )
 
     return {
-        "file_content": output.getvalue(),
+        "exports": exports,
         "summary": {
             "total_rows": total,
-            "positive_delete": positive,
-            "negative_delete": total - positive,
+            "delete": positive,
+            "do_not_delete": total - positive,
         },
         "rows": rows,
     }
