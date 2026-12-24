@@ -1,4 +1,4 @@
-﻿import os
+import os
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -7,20 +7,15 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 # --- From .env -----------------------------------------------------------
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 MAX_UPLOAD_SIZE_MB = int(os.getenv("MAX_UPLOAD_SIZE_MB", "10"))
-NEGATION_MODEL = os.getenv("NEGATION_MODEL")
-EMBEDDING_MODEL = os.getenv("MULTILINGUAL_EMBEDDING_MODEL")
+MODEL_DIR = str(BASE_DIR / os.getenv("MODEL_DIR", "nli_model"))  # folder next to the app
 
-PREVIEW_ROW_LIMIT = 500  
-
-# --- Keywords ------------------------------------------------------------
-# Words/phrases (any language) that mean "delete". Add aliases here.
-KEYWORDS = ["Delete"]
+PREVIEW_ROW_LIMIT = 500
 
 # --- Excel ---------------------------------------------------------------
-DETECTION_COLUMN = "engagement_name"  
+DETECTION_COLUMN = "engagement_name"
+REVIEW_NOTES_COLUMN = "Review Notes"
+REVIEW_NOTES_FILTER = "delete in file name"
 
-# --- Detection thresholds ------------------------------------------------
-SEMANTIC_THRESHOLD = 0.60  # BGE-M3 cosine similarity for cross-lingual matches
-INTENT_NEGATION_THRESHOLD = 0.40  # "do not delete" entailment => Do Not Delete
+# --- Detection -----------------------------------------------------------
+DELETE_THRESHOLD = 0.50  # model probability above which a name is "Delete"

@@ -18,9 +18,12 @@ site-packages/
 .env.*
 !.env.example
 
-# Node dependencies
-node_modules/
-
-# Build files
+# Build output
 dist/
 build/
+
+# Local model files (large)
+nli_model/
+training/data/*
+!training/data/.gitkeep
+!training/data/phrases.json

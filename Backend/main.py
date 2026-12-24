@@ -3,26 +3,18 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.middleware.cors import CORSMiddleware
-from config import FRONTEND_URL, MAX_UPLOAD_SIZE_MB, PREVIEW_ROW_LIMIT
-from detection import warm_up
+from fastapi.staticfiles import StaticFiles
+from config import BASE_DIR, MAX_UPLOAD_SIZE_MB, PREVIEW_ROW_LIMIT
+from detection import load_model
 from excel_service import WorkbookValidationError, process_excel_file
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    warm_up()  # load models once at startup
+    load_model()  # load the model once at startup
     yield
 
 app = FastAPI(title="Duplication Track", lifespan=lifespan)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[FRONTEND_URL],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 
 @app.get("/health")
@@ -56,15 +48,12 @@ async def process_excel(file: UploadFile = File(...)):
         "summary": result["summary"],
         "preview": result["rows"][:PREVIEW_ROW_LIMIT],
         "preview_truncated": len(result["rows"]) > PREVIEW_ROW_LIMIT,
-        "files": [
-            {
-                "label": label,
-                "filename": f"{stem}_{suffix}.xlsx",
-                "file_base64": base64.b64encode(result["exports"][key]).decode(),
-            }
-            for key, label, suffix in (
-                ("delete", "Delete", "Delete"),
-                ("do_not_delete", "Do Not Delete", "DoNotDelete"),
-            )
-        ],
+        "file": {
+            "filename": f"{stem}_Results.xlsx",
+            "file_base64": base64.b64encode(result["export"]).decode(),
+        },
     }
+
+
+# The web page. Mounted last so it never shadows the API routes.
+app.mount("/", StaticFiles(directory=BASE_DIR / "static", html=True), name="static")

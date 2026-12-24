@@ -172,15 +172,9 @@ body {
   background: #126b30;
 }
 
-.footer {
-  text-align: center;
-  color: #9ca3af;
-  font-size: 12px;
-  margin-top: 25px;
-}
 .preview-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
 .preview-table th, .preview-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e7eb; }
-.preview-table tr.row-positive { background: #fef08a; }
+.preview-table tr.delete-row { background: #fef08a; }
 
 
 .results-panel {
@@ -211,3 +205,6 @@ body {
   .layout { height: auto; grid-template-columns: 1fr; }
   .results-panel { min-height: 480px; }
 }
+
+.results { display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; }
+[hidden] { display: none !important; }

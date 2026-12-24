@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duplication Track</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="layout">
+
+    <section class="upload-card">
+      <div class="header">
+        <div class="logo"><span>EXCEL</span></div>
+        <h1>Delection Track</h1>
+      </div>
+
+      <div class="upload-area">
+        <div class="upload-icon"><span>↑</span></div>
+        <h3>Upload your Excel file</h3>
+        <p>Select an .xlsx file from your computer</p>
+
+        <label class="file-button">
+          Choose Excel File
+          <input id="file-input" type="file" accept=".xlsx">
+        </label>
+
+        <div id="selected-file" class="selected-file" hidden>
+          <span>📄</span>
+          <span id="file-name"></span>
+        </div>
+      </div>
+
+      <button id="process-button" class="process-button" disabled>Detect &amp; Highlight</button>
+
+      <div id="status-message" class="status-message" hidden></div>
+    </section>
+
+    <section class="results-panel">
+      <div id="results-empty" class="results-empty">
+        Results will appear here after you upload and process a file.
+      </div>
+
+      <div id="results" class="results" hidden>
+        <h3>Detection Summary</h3>
+
+        <div class="stat-row">
+          <div class="stat"><span>Total rows</span><strong id="total-rows"></strong></div>
+          <div class="stat stat-delete"><span>Delete</span><strong id="delete-count"></strong></div>
+          <div class="stat"><span>Do Not Delete</span><strong id="keep-count"></strong></div>
+        </div>
+
+        <div class="filter-row">
+          <span id="preview-label" class="summary-label"></span>
+          <label><input id="show-delete" type="checkbox"> Delete</label>
+          <label><input id="show-keep" type="checkbox"> Do Not Delete</label>
+        </div>
+
+        <div class="table-scroll">
+          <table class="preview-table">
+            <thead>
+              <tr><th>Row</th><th>engagement_name</th><th>Result</th></tr>
+            </thead>
+            <tbody id="preview-body"></tbody>
+          </table>
+        </div>
+
+        <div class="download-row">
+          <a id="download-link" class="download-button">Download Excel</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

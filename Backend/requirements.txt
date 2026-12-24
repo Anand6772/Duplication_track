@@ -3,10 +3,8 @@ fastapi
 uvicorn[standard]
 pydantic
 python-dotenv
-sentence-transformers
 transformers
 torch
 sentencepiece
-numpy
 openpyxl
 python-multipart
